@@ -20,9 +20,12 @@
       const form = document.querySelector("#pokeRegister");
       // https://mockapi.io/
 
-      //eventlistener
+      //Event listener
       // 클릭 아님!(이벤트 타입)
-      form.addEventListener("submit", (event) => {
+      form.addEventListener("submit", fomHandler);
+
+      // Event Handler (호이스팅 허용 - 함수 선언식)
+      function fomHandler(event) {
         event.preventDefault(); //기본 폼 제출 비활성화
         //1. form - 변수 -> Form DOM => 이걸 넣어도 FormData 작동
         //2. event -> event.target => (lexical scope 고려)
@@ -30,8 +33,17 @@
         console.log(...formData);
         console.log(formData.get("pokeName"));
         //console.log(Object.formEntries(formData));
+
+        //MockAPI와 통신
+        const apiURL = "https://6a1ce1d58858a003817c22cd.mockapi.io/pokemon";
+        const response = fetch(apiURL)
+          .then((resp) => resp.json())
+          .then((json) => console.log(json));
+        console.log(response); // Promise (<pending>)
         console.log("제출");
-      });
+
+        console.log("제출");
+      }
     </script>
   </body>
 </html>
