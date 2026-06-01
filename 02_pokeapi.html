@@ -3,25 +3,979 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Poke API</title>
-    <link rel="stylesheet" href="./02_style.css" />
+    <title>Kalos Pokédex</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        --red-1: #ff5566;
+        --red-2: #d80f24;
+        --red-3: #8a0413;
+        --red-4: #4d0008;
+        --screen-cyan-1: #e8f8ff;
+        --screen-cyan-2: #b6e2f3;
+        --screen-cyan-3: #82c3df;
+        --ink: #0d3a5a;
+        --ink-soft: #2b6488;
+        --line: #7fb6d2;
+      }
+
+      body {
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 30% 20%, #2c3540 0%, #0c0f14 70%);
+        font-family: "Orbitron", "Press Start 2P", sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 16px;
+        color: var(--ink);
+      }
+
+      /* ======================== 도감 본체 ======================== */
+      .kalos {
+        position: relative;
+        width: 440px;
+        padding: 24px;
+        border-radius: 36px;
+        background:
+          linear-gradient(160deg, #ff8a98 0%, #ff3147 18%, #c4081e 55%, #75030f 100%);
+        box-shadow:
+          inset 0 4px 0 rgba(255, 255, 255, 0.45),
+          inset 0 -10px 30px rgba(0, 0, 0, 0.45),
+          0 30px 60px rgba(0, 0, 0, 0.55),
+          0 10px 20px rgba(0, 0, 0, 0.4);
+        border: 3px solid #2a0207;
+      }
+
+      /* 본체 외곽 광택 */
+      .kalos::before {
+        content: "";
+        position: absolute;
+        inset: 8px;
+        border-radius: 28px;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0) 30%),
+          linear-gradient(0deg, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0) 30%);
+        pointer-events: none;
+      }
+
+      /* 네 모서리 검은 코너 장식 */
+      .corner {
+        position: absolute;
+        width: 70px;
+        height: 70px;
+        background:
+          radial-gradient(circle at 30% 30%, #4a4a4a 0%, #1a1a1a 60%, #000 100%);
+        border: 2px solid #000;
+        z-index: 3;
+      }
+      .corner::after {
+        content: "";
+        position: absolute;
+        inset: 14px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #c4081e, #5a0010);
+        border: 2px solid #000;
+        box-shadow: inset 0 -3px 6px rgba(0,0,0,0.6);
+      }
+      .corner.tl { top: -3px; left: -3px; border-radius: 36px 0 60% 0; }
+      .corner.tr { top: -3px; right: -3px; border-radius: 0 36px 0 60%; }
+      .corner.bl { bottom: -3px; left: -3px; border-radius: 0 60% 0 36px; }
+      .corner.br { bottom: -3px; right: -3px; border-radius: 60% 0 36px 0; }
+
+      /* 본체 측면 곡선 라인 */
+      .side-line {
+        position: absolute;
+        width: 4px;
+        background: rgba(0,0,0,0.4);
+        border-radius: 4px;
+        z-index: 2;
+      }
+      .side-line.left  { top: 80px; bottom: 80px; left: 6px; box-shadow: 2px 0 0 rgba(255,255,255,0.2); }
+      .side-line.right { top: 80px; bottom: 80px; right: 6px; box-shadow: -2px 0 0 rgba(255,255,255,0.2); }
+
+      /* 화면 모듈 (검은 림 + 화면) */
+      .module {
+        position: relative;
+        border-radius: 22px;
+        background: linear-gradient(180deg, #2a2a2a 0%, #0a0a0a 100%);
+        padding: 18px 14px;
+        border: 3px solid #000;
+        box-shadow:
+          inset 0 2px 4px rgba(255,255,255,0.15),
+          inset 0 -4px 12px rgba(0,0,0,0.7),
+          0 4px 8px rgba(0,0,0,0.4);
+        z-index: 2;
+      }
+      .module + .module { margin-top: 14px; }
+
+      /* 화면 (LCD) */
+      .lcd {
+        position: relative;
+        border-radius: 10px;
+        background:
+          linear-gradient(180deg, var(--screen-cyan-1) 0%, var(--screen-cyan-2) 60%, var(--screen-cyan-3) 100%);
+        border: 2px solid #0a2a44;
+        overflow: hidden;
+        box-shadow:
+          inset 0 2px 0 rgba(255,255,255,0.7),
+          inset 0 -2px 6px rgba(0,0,0,0.2);
+      }
+      /* 스캔라인 효과 */
+      .lcd::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(
+            0deg,
+            rgba(255,255,255,0.06) 0,
+            rgba(255,255,255,0.06) 1px,
+            transparent 1px,
+            transparent 3px
+          );
+        pointer-events: none;
+      }
+      /* 화면 광택 */
+      .lcd::before {
+        content: "";
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 40%;
+        background: linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0));
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      /* 상단 화면 (포켓몬) */
+      .lcd-top {
+        height: 320px;
+        padding: 14px;
+      }
+      .top-inner {
+        position: relative;
+        height: 100%;
+        z-index: 1;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: 6px;
+      }
+
+      .top-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        color: var(--ink);
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 6px;
+      }
+      .top-header .gen {
+        background: var(--ink);
+        color: #fff;
+        padding: 2px 8px;
+        border-radius: 8px;
+        font-size: 9px;
+      }
+
+      .poke-stage {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+        align-items: center;
+      }
+      .stage-left {
+        position: relative;
+        text-align: center;
+      }
+      .stage-left img {
+        width: 150px;
+        height: 150px;
+        image-rendering: pixelated;
+        image-rendering: -moz-crisp-edges;
+        filter: drop-shadow(2px 4px 0 rgba(13, 58, 90, 0.25));
+        animation: float 3s ease-in-out infinite;
+      }
+      @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50%      { transform: translateY(-6px); }
+      }
+      /* 그림자 받침 */
+      .stage-left::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -2px;
+        transform: translateX(-50%);
+        width: 90px;
+        height: 8px;
+        background: radial-gradient(ellipse, rgba(13,58,90,0.4), transparent 70%);
+      }
+
+      .stage-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+        font-size: 9px;
+        color: var(--ink-soft);
+        text-align: right;
+      }
+      .stage-right .id-big {
+        font-size: 22px;
+        font-weight: 900;
+        color: var(--red-2);
+        text-shadow: 1px 1px 0 #fff, 2px 2px 0 rgba(0,0,0,0.15);
+        letter-spacing: 1px;
+      }
+      .stage-right .ko-name {
+        font-size: 16px;
+        font-weight: 900;
+        color: var(--ink);
+        font-family: "Press Start 2P", sans-serif;
+        letter-spacing: 0;
+        line-height: 1.2;
+      }
+      .stage-right .en-name {
+        font-size: 9px;
+        text-transform: uppercase;
+        opacity: 0.7;
+        letter-spacing: 1px;
+      }
+      .stage-right .genus {
+        margin-top: 2px;
+        font-size: 8px;
+        background: rgba(13,58,90,0.12);
+        padding: 3px 6px;
+        border-radius: 4px;
+      }
+
+      .types {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .type-badge {
+        font-size: 10px;
+        font-weight: 900;
+        padding: 4px 12px;
+        border-radius: 12px;
+        color: #fff;
+        border: 2px solid rgba(0,0,0,0.4);
+        text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2), 0 2px 4px rgba(0,0,0,0.2);
+      }
+
+      /* ==== 하단 화면 (정보 패널) ==== */
+      .lcd-bottom {
+        min-height: 340px;
+        padding: 12px;
+      }
+      .bottom-inner {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 4px;
+        font-size: 9px;
+        font-weight: 700;
+      }
+      .tab {
+        flex: 1;
+        text-align: center;
+        padding: 6px 4px;
+        border-radius: 6px 6px 0 0;
+        background: rgba(13,58,90,0.15);
+        color: var(--ink-soft);
+        cursor: pointer;
+        border: 1px solid transparent;
+        border-bottom: none;
+        letter-spacing: 1px;
+        transition: all 0.15s;
+      }
+      .tab:hover { background: rgba(13,58,90,0.25); }
+      .tab.active {
+        background: rgba(255,255,255,0.85);
+        color: var(--red-2);
+        border-color: var(--line);
+        box-shadow: 0 -2px 4px rgba(0,0,0,0.08);
+      }
+
+      .tab-panel {
+        background: rgba(255,255,255,0.5);
+        border: 1px solid var(--line);
+        border-radius: 0 6px 6px 6px;
+        padding: 10px;
+        min-height: 220px;
+        font-size: 10px;
+        line-height: 1.6;
+      }
+      .tab-panel.hide { display: none; }
+
+      /* ==== ABOUT 탭 ==== */
+      .info-grid {
+        display: grid;
+        grid-template-columns: 80px 1fr;
+        row-gap: 4px;
+        column-gap: 8px;
+        align-items: center;
+      }
+      .info-grid dt {
+        font-size: 9px;
+        font-weight: 700;
+        color: var(--ink-soft);
+        letter-spacing: 1px;
+      }
+      .info-grid dd {
+        font-size: 10px;
+        color: var(--ink);
+      }
+      .pill {
+        display: inline-block;
+        padding: 2px 8px;
+        background: var(--ink);
+        color: #fff;
+        border-radius: 8px;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 1px;
+      }
+      .flavor {
+        margin-top: 8px;
+        padding: 8px;
+        background: rgba(13,58,90,0.08);
+        border-left: 3px solid var(--red-2);
+        border-radius: 0 4px 4px 0;
+        font-size: 10px;
+        line-height: 1.7;
+        font-family: "Press Start 2P", sans-serif;
+        font-size: 8px;
+        line-height: 1.9;
+      }
+
+      /* ==== STATS 탭 ==== */
+      .stat-row {
+        display: grid;
+        grid-template-columns: 70px 30px 1fr;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+        font-size: 9px;
+      }
+      .stat-row .label {
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: var(--ink-soft);
+      }
+      .stat-row .value {
+        font-weight: 900;
+        text-align: right;
+        color: var(--ink);
+      }
+      .stat-bar {
+        position: relative;
+        height: 8px;
+        background: rgba(13,58,90,0.15);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .stat-bar > span {
+        position: absolute;
+        top: 0; left: 0; bottom: 0;
+        background: linear-gradient(90deg, var(--red-2), var(--red-1));
+        border-radius: 4px;
+        width: 0;
+        transition: width 0.6s ease-out;
+      }
+      .stat-bar.good > span { background: linear-gradient(90deg, #2a9d4a, #58d978); }
+      .stat-bar.mid  > span { background: linear-gradient(90deg, #d99a1b, #ffd34d); }
+
+      .total-row {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed var(--line);
+        font-size: 10px;
+        font-weight: 900;
+        display: flex;
+        justify-content: space-between;
+        color: var(--ink);
+      }
+
+      /* ==== MOVES 탭 ==== */
+      .moves-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 8px;
+      }
+      .moves-list li {
+        list-style: none;
+        font-size: 9px;
+        padding: 4px 6px;
+        background: rgba(13,58,90,0.08);
+        border-radius: 4px;
+        border-left: 2px solid var(--red-2);
+        letter-spacing: 0;
+      }
+
+      /* ==== CRY 탭 ==== */
+      .cry-section {
+        text-align: center;
+      }
+      .cry-section audio {
+        width: 100%;
+        margin-top: 8px;
+      }
+      .sprite-row {
+        display: flex;
+        justify-content: space-around;
+        margin-top: 12px;
+        gap: 6px;
+      }
+      .sprite-row figure {
+        flex: 1;
+        text-align: center;
+        background: rgba(255,255,255,0.5);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 4px;
+      }
+      .sprite-row img {
+        width: 72px;
+        height: 72px;
+        image-rendering: pixelated;
+      }
+      .sprite-row figcaption {
+        font-size: 8px;
+        color: var(--ink-soft);
+        margin-top: 2px;
+        letter-spacing: 1px;
+      }
+
+      /* ===== 검색 입력부 ===== */
+      .search-bar {
+        margin-top: 16px;
+        position: relative;
+        z-index: 2;
+        display: flex;
+        gap: 8px;
+        padding: 12px;
+        background: linear-gradient(180deg, #1a1a1a, #000);
+        border: 3px solid #000;
+        border-radius: 16px;
+        box-shadow:
+          inset 0 2px 4px rgba(255,255,255,0.1),
+          inset 0 -3px 8px rgba(0,0,0,0.7);
+      }
+      .search-bar input {
+        flex: 1;
+        background: var(--screen-cyan-1);
+        border: 2px solid #0a2a44;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-family: "Press Start 2P", monospace;
+        font-size: 11px;
+        color: var(--ink);
+        outline: none;
+      }
+      .search-bar input::placeholder { color: rgba(13,58,90,0.4); }
+      .search-bar button {
+        background: linear-gradient(180deg, #ff5566, #c4081e);
+        color: #fff;
+        border: 2px solid #000;
+        border-radius: 8px;
+        padding: 10px 18px;
+        font-family: "Orbitron", sans-serif;
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        cursor: pointer;
+        box-shadow:
+          inset 0 2px 0 rgba(255,255,255,0.4),
+          inset 0 -3px 0 rgba(0,0,0,0.3),
+          0 2px 4px rgba(0,0,0,0.3);
+        transition: transform 0.05s;
+      }
+      .search-bar button:active {
+        transform: translateY(2px);
+        box-shadow:
+          inset 0 1px 0 rgba(255,255,255,0.2),
+          inset 0 -1px 0 rgba(0,0,0,0.3);
+      }
+      .nav-buttons {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+        justify-content: center;
+        position: relative;
+        z-index: 2;
+      }
+      .nav-buttons button {
+        flex: 1;
+        background: linear-gradient(180deg, #f4f4f4, #b8b8b8);
+        color: #000;
+        border: 2px solid #000;
+        border-radius: 8px;
+        padding: 8px;
+        font-family: "Orbitron", sans-serif;
+        font-size: 10px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        cursor: pointer;
+        box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2);
+      }
+      .nav-buttons button:hover { background: linear-gradient(180deg, #fff, #ccc); }
+      .nav-buttons button:active { transform: translateY(1px); }
+
+      /* 초기/에러/로딩 메시지 */
+      .center-msg {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        color: var(--ink);
+        font-family: "Press Start 2P", sans-serif;
+        font-size: 11px;
+        text-align: center;
+      }
+      .center-msg.err { color: var(--red-2); }
+      .center-msg.err .icon { font-size: 32px; animation: shake 0.5s infinite; }
+      @keyframes shake {
+        0%,100% { transform: translateX(0); }
+        25% { transform: translateX(-3px); }
+        75% { transform: translateX(3px); }
+      }
+
+      .loader {
+        display: flex;
+        gap: 8px;
+      }
+      .loader span {
+        width: 12px;
+        height: 12px;
+        background: var(--red-2);
+        border-radius: 50%;
+        box-shadow: 0 0 8px rgba(216, 15, 36, 0.6);
+        animation: bounce 1s infinite ease-in-out;
+      }
+      .loader span:nth-child(2) { animation-delay: 0.15s; background: #ffd34d; box-shadow: 0 0 8px rgba(255,211,77,0.7); }
+      .loader span:nth-child(3) { animation-delay: 0.3s;  background: #2a9d4a; box-shadow: 0 0 8px rgba(42,157,74,0.7); }
+      @keyframes bounce {
+        0%,100% { transform: translateY(0);  opacity: 0.6; }
+        50%     { transform: translateY(-12px); opacity: 1; }
+      }
+    </style>
   </head>
   <body>
-    <section>
-      <form id="searchForm">
-        <h3>포켓몬 검색</h3>
-        <input name="search" required />
-        <button>검색</button>
+    <div class="kalos">
+      <!-- 네 모서리 장식 -->
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+      <div class="side-line left"></div>
+      <div class="side-line right"></div>
+
+      <!-- 상단 화면 -->
+      <div class="module">
+        <div class="lcd lcd-top">
+          <div class="center-msg" id="topMsg">
+            <div class="icon">🔍</div>
+            <div>SEARCH POKÉMON</div>
+            <div style="font-size:8px;opacity:0.6;">ENTER NAME OR NO.</div>
+          </div>
+          <div class="top-inner" id="topInner" style="display:none;">
+            <div class="top-header">
+              <span id="hdGen">GEN -</span>
+              <span class="gen" id="hdHabitat">UNKNOWN</span>
+            </div>
+            <div class="poke-stage">
+              <div class="stage-left">
+                <img id="pokeImg" src="" alt="" />
+              </div>
+              <div class="stage-right">
+                <div class="id-big" id="pokeId">No. 000</div>
+                <div class="ko-name" id="pokeKo">-</div>
+                <div class="en-name" id="pokeEn">-</div>
+                <div class="genus" id="pokeGenus">-</div>
+              </div>
+            </div>
+            <div class="types" id="pokeTypes"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 하단 화면 -->
+      <div class="module">
+        <div class="lcd lcd-bottom">
+          <div class="bottom-inner">
+            <div class="tabs">
+              <div class="tab active" data-tab="about">ABOUT</div>
+              <div class="tab" data-tab="stats">STATS</div>
+              <div class="tab" data-tab="moves">MOVES</div>
+              <div class="tab" data-tab="cry">CRY</div>
+            </div>
+
+            <div class="tab-panel" id="panel-about">
+              <p style="text-align:center;color:var(--ink-soft);font-size:9px;">
+                포켓몬을 검색하세요
+              </p>
+            </div>
+
+            <div class="tab-panel hide" id="panel-stats">
+              <p style="text-align:center;color:var(--ink-soft);font-size:9px;">-</p>
+            </div>
+
+            <div class="tab-panel hide" id="panel-moves">
+              <p style="text-align:center;color:var(--ink-soft);font-size:9px;">-</p>
+            </div>
+
+            <div class="tab-panel hide" id="panel-cry">
+              <p style="text-align:center;color:var(--ink-soft);font-size:9px;">-</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 검색바 -->
+      <form class="search-bar" id="searchForm">
+        <input
+          name="search"
+          id="searchInput"
+          placeholder="pikachu / 25"
+          autocomplete="off"
+          required
+        />
+        <button type="submit">GO</button>
       </form>
-      <section id="searchContainer">
-        <h3>검색한 포켓몬</h3>
-        <section id="searchResult">
-          <p>현재 검색된 포켓몬이 없습니다</p>
-        </section>
-      </section>
-    </section>
+
+      <!-- 좌우 이동 -->
+      <div class="nav-buttons">
+        <button type="button" id="prevBtn">◀ PREV</button>
+        <button type="button" id="randBtn">🎲 RANDOM</button>
+        <button type="button" id="nextBtn">NEXT ▶</button>
+      </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-    <script src="./02_style.css"></script>
-    <script src="./02_script.js"></script>
+    <script>
+      console.log("script 확인");
+
+      // 타입별 색상
+      const TYPE_COLORS = {
+        normal:"#A8A878", fire:"#F08030", water:"#6890F0", electric:"#F8D030",
+        grass:"#78C850",  ice:"#98D8D8",  fighting:"#C03028", poison:"#A040A0",
+        ground:"#E0C068", flying:"#A890F0", psychic:"#F85888", bug:"#A8B820",
+        rock:"#B8A038",   ghost:"#705898",  dragon:"#7038F8",  dark:"#705848",
+        steel:"#B8B8D0",  fairy:"#EE99AC",
+      };
+      const STAT_LABEL = {
+        hp: "HP", attack: "ATK", defense: "DEF",
+        "special-attack": "SP.ATK", "special-defense": "SP.DEF", speed: "SPD",
+      };
+      const TYPE_KO = {
+        normal:"노말", fire:"불꽃", water:"물", electric:"전기", grass:"풀",
+        ice:"얼음", fighting:"격투", poison:"독", ground:"땅", flying:"비행",
+        psychic:"에스퍼", bug:"벌레", rock:"바위", ghost:"고스트", dragon:"드래곤",
+        dark:"악", steel:"강철", fairy:"페어리",
+      };
+
+      // DOM
+      const form = document.querySelector("#searchForm");
+      const input = document.querySelector("#searchInput");
+      const topMsg = document.querySelector("#topMsg");
+      const topInner = document.querySelector("#topInner");
+      const tabs = document.querySelectorAll(".tab");
+
+      let currentId = null;
+
+      // 탭 전환
+      tabs.forEach((t) => {
+        t.addEventListener("click", () => {
+          tabs.forEach((x) => x.classList.remove("active"));
+          t.classList.add("active");
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hide"));
+          document.querySelector("#panel-" + t.dataset.tab).classList.remove("hide");
+        });
+      });
+
+      // 이벤트 리스너
+      form.addEventListener("submit", searchFormHandler);
+      document.querySelector("#prevBtn").addEventListener("click", () => {
+        if (currentId && currentId > 1) doSearch(currentId - 1);
+      });
+      document.querySelector("#nextBtn").addEventListener("click", () => {
+        if (currentId) doSearch(currentId + 1);
+      });
+      document.querySelector("#randBtn").addEventListener("click", () => {
+        doSearch(Math.floor(Math.random() * 1010) + 1);
+      });
+
+      async function searchFormHandler(event) {
+        event.preventDefault();
+        const search = getFormData(event).get("search");
+        doSearch(search);
+      }
+
+      async function doSearch(search) {
+        showLoading();
+        try {
+          const pokeData = await getPokeData(search);
+          drawPoke(pokeData);
+          currentId = pokeData.id;
+          input.value = "";
+        } catch (err) {
+          console.error(err);
+          showNotFound();
+        }
+      }
+
+      function showLoading() {
+        topMsg.style.display = "flex";
+        topMsg.classList.remove("err");
+        topMsg.innerHTML = `
+          <div class="loader"><span></span><span></span><span></span></div>
+          <div>SEARCHING...</div>
+        `;
+        topInner.style.display = "none";
+        ["about","stats","moves","cry"].forEach((id) => {
+          document.querySelector("#panel-" + id).innerHTML =
+            `<p style="text-align:center;color:var(--ink-soft);font-size:9px;">LOADING...</p>`;
+        });
+      }
+
+      function showNotFound() {
+        topMsg.style.display = "flex";
+        topMsg.classList.add("err");
+        topMsg.innerHTML = `
+          <div class="icon">⚠</div>
+          <div>NOT FOUND</div>
+          <div style="font-size:8px;opacity:0.7;">CHECK NAME OR NO.</div>
+        `;
+        topInner.style.display = "none";
+        ["about","stats","moves","cry"].forEach((id) => {
+          document.querySelector("#panel-" + id).innerHTML =
+            `<p style="text-align:center;color:var(--red-2);font-size:9px;">NO DATA</p>`;
+        });
+      }
+
+      function drawPoke(data) {
+        // 상단 표시 토글
+        topMsg.style.display = "none";
+        topInner.style.display = "grid";
+
+        // 헤더: 세대 / 서식지
+        document.querySelector("#hdGen").textContent =
+          "GEN " + (data.generationNum || "-");
+        document.querySelector("#hdHabitat").textContent =
+          (data.habitat || "UNKNOWN").toUpperCase();
+
+        // 메인 정보
+        document.querySelector("#pokeImg").src =
+          data.sprites.other?.["official-artwork"]?.front_default ||
+          data.sprites.front_default;
+        document.querySelector("#pokeId").textContent =
+          "No. " + String(data.id).padStart(3, "0");
+        document.querySelector("#pokeKo").textContent = data.koName;
+        document.querySelector("#pokeEn").textContent = data.name.toUpperCase();
+        document.querySelector("#pokeGenus").textContent =
+          data.koGenus || "POKÉMON";
+
+        // 타입 배지
+        const typesEl = document.querySelector("#pokeTypes");
+        typesEl.innerHTML = data.types
+          .map((t) => {
+            const n = t.type.name;
+            const ko = TYPE_KO[n] || n;
+            return `<span class="type-badge" style="background:${TYPE_COLORS[n] || "#777"};">${ko}</span>`;
+          })
+          .join("");
+
+        drawAbout(data);
+        drawStats(data);
+        drawMoves(data);
+        drawCry(data);
+      }
+
+      function drawAbout(data) {
+        const heightM  = (data.height / 10).toFixed(1);
+        const weightKg = (data.weight / 10).toFixed(1);
+        const abilities = data.abilities
+          .map((a) => {
+            const name = a.ability.name;
+            return a.is_hidden ? `${name} (숨겨진)` : name;
+          })
+          .join(", ");
+
+        document.querySelector("#panel-about").innerHTML = `
+          <dl class="info-grid">
+            <dt>분류</dt>      <dd>${data.koGenus || "-"}</dd>
+            <dt>키</dt>        <dd>${heightM} m</dd>
+            <dt>몸무게</dt>    <dd>${weightKg} kg</dd>
+            <dt>경험치</dt>    <dd>${data.base_experience ?? "-"} XP</dd>
+            <dt>색상</dt>      <dd><span class="pill" style="background:${data.colorHex};">${data.color || "-"}</span></dd>
+            <dt>서식지</dt>    <dd>${data.habitat || "-"}</dd>
+            <dt>모양</dt>      <dd>${data.shape || "-"}</dd>
+            <dt>포획률</dt>    <dd>${data.capture_rate ?? "-"} / 255</dd>
+            <dt>행복도</dt>    <dd>${data.base_happiness ?? "-"} / 255</dd>
+            <dt>특성</dt>      <dd>${abilities}</dd>
+          </dl>
+          <div class="flavor">${data.flavor || "정보 없음"}</div>
+        `;
+      }
+
+      function drawStats(data) {
+        let total = 0;
+        const rows = data.stats
+          .map((s) => {
+            const v = s.base_stat;
+            total += v;
+            const pct = Math.min(100, (v / 200) * 100);
+            const cls = v >= 100 ? "good" : v >= 60 ? "mid" : "";
+            return `
+              <div class="stat-row">
+                <span class="label">${STAT_LABEL[s.stat.name] || s.stat.name}</span>
+                <span class="value">${v}</span>
+                <div class="stat-bar ${cls}"><span style="width:${pct}%;"></span></div>
+              </div>`;
+          })
+          .join("");
+
+        document.querySelector("#panel-stats").innerHTML = `
+          ${rows}
+          <div class="total-row">
+            <span>TOTAL</span><span>${total}</span>
+          </div>
+        `;
+
+        // 애니메이션 트리거 (다음 프레임에 width 반영)
+        requestAnimationFrame(() => {
+          document.querySelectorAll("#panel-stats .stat-bar > span").forEach((b) => {
+            const w = b.style.width;
+            b.style.width = "0";
+            requestAnimationFrame(() => (b.style.width = w));
+          });
+        });
+      }
+
+      function drawMoves(data) {
+        const moves = data.moves.slice(0, 12).map((m) => m.move.name);
+        if (moves.length === 0) {
+          document.querySelector("#panel-moves").innerHTML =
+            `<p style="text-align:center;color:var(--ink-soft);font-size:9px;">기술 정보 없음</p>`;
+          return;
+        }
+        document.querySelector("#panel-moves").innerHTML = `
+          <p style="font-size:9px;color:var(--ink-soft);margin-bottom:6px;letter-spacing:1px;">
+            ▶ MOVES (${data.moves.length}개 중 ${moves.length}개 표시)
+          </p>
+          <ul class="moves-list">
+            ${moves.map((m) => `<li>${m}</li>`).join("")}
+          </ul>
+        `;
+      }
+
+      function drawCry(data) {
+        const front = data.sprites.front_default;
+        const back  = data.sprites.back_default;
+        const shiny = data.sprites.front_shiny;
+        document.querySelector("#panel-cry").innerHTML = `
+          <div class="cry-section">
+            <p style="font-size:10px;font-weight:700;letter-spacing:1px;">🔊 ${data.koName}의 울음소리</p>
+            ${data.cries?.latest
+              ? `<audio src="${data.cries.latest}" controls></audio>`
+              : `<p style="font-size:9px;color:var(--ink-soft);">울음소리 데이터 없음</p>`}
+            <div class="sprite-row">
+              ${front ? `<figure><img src="${front}"/><figcaption>FRONT</figcaption></figure>` : ""}
+              ${back  ? `<figure><img src="${back}"/><figcaption>BACK</figcaption></figure>` : ""}
+              ${shiny ? `<figure><img src="${shiny}"/><figcaption>SHINY ✨</figcaption></figure>` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      function getFormData(event) {
+        const formData = new FormData(event.target);
+        return formData;
+      }
+
+      async function getPokeData(search) {
+        const apiURL = `https://pokeapi.co/api/v2/pokemon/${String(search).toLowerCase().trim()}`;
+        const response = await axios.get(apiURL);
+        const data = response.data;
+
+        // species API
+        const sp = (await axios.get(data.species.url)).data;
+
+        // 한글 이름
+        const koEntry = sp.names.find((i) => i.language.name === "ko");
+        data.koName = koEntry ? koEntry.name : data.name;
+
+        // 한글 분류 (genus)
+        const koGenus = sp.genera.find((i) => i.language.name === "ko");
+        data.koGenus = koGenus ? koGenus.genus : (sp.genera[0]?.genus || "");
+
+        // 한글 도감 설명
+        const koFlavor = sp.flavor_text_entries
+          .filter((i) => i.language.name === "ko")
+          .pop();
+        data.flavor = koFlavor
+          ? koFlavor.flavor_text.replace(/[\n\f]/g, " ")
+          : (sp.flavor_text_entries.find((i) => i.language.name === "en")?.flavor_text.replace(/[\n\f]/g, " ") || "");
+
+        // 추가 species 정보
+        data.color = sp.color?.name || "";
+        data.colorHex = colorNameToHex(sp.color?.name);
+        data.habitat = sp.habitat?.name || "";
+        data.shape = sp.shape?.name || "";
+        data.capture_rate = sp.capture_rate;
+        data.base_happiness = sp.base_happiness;
+        data.generationNum = parseGeneration(sp.generation?.name);
+
+        return data;
+      }
+
+      function colorNameToHex(c) {
+        const map = {
+          black:"#333", blue:"#3b6ed8", brown:"#8a5a2b", gray:"#888",
+          green:"#3fa44a", pink:"#f37ab1", purple:"#8b3fb7", red:"#d83b3b",
+          white:"#cfcfcf", yellow:"#e9c437",
+        };
+        return map[c] || "#0d3a5a";
+      }
+      function parseGeneration(g) {
+        if (!g) return "-";
+        const map = {
+          "generation-i":"I", "generation-ii":"II", "generation-iii":"III",
+          "generation-iv":"IV","generation-v":"V","generation-vi":"VI",
+          "generation-vii":"VII","generation-viii":"VIII","generation-ix":"IX",
+        };
+        return map[g] || g.replace("generation-", "").toUpperCase();
+      }
+    </script>
   </body>
 </html>
